@@ -1,0 +1,6 @@
+{
+  "name": "Marginalia",
+  "description": "A classic editorial broadsheet blog platform for long-form essays on technology, design, and personal reflections, with cloud persistence, search, bookmarks, reader comments, newsletter signup, and a built-in writing studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

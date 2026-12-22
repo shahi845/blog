@@ -1,0 +1,263 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Reusable Hardened Primitives
+    // ------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'mshahid3845@gmail.com';
+    }
+
+    function isValidCategory(cat) {
+      return cat is string && cat in ['Technology', 'Design', 'Personal Essays'];
+    }
+
+    function isValidCoverKey(key) {
+      return key is string && key in [
+        'lead_desk',
+        'paper_margins',
+        'winter_train',
+        'small_tools',
+        'plate_hairlines',
+        'plate_commonplace'
+      ];
+    }
+
+    function isValidArticle(data) {
+      return data.keys().hasAll([
+          'id', 'slug', 'title', 'subtitle', 'category', 'tags',
+          'excerpt', 'body', 'marginNotes', 'coverKey', 'coverCaption',
+          'status', 'issueNumber', 'featuredRank', 'readingMinutes',
+          'authorId', 'authorName', 'publishedDateLabel', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'slug', 'title', 'subtitle', 'category', 'tags',
+          'excerpt', 'body', 'marginNotes', 'coverKey', 'coverCaption',
+          'status', 'issueNumber', 'featuredRank', 'readingMinutes',
+          'authorId', 'authorName', 'publishedDateLabel', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 120 && data.slug.matches('^[a-z0-9\\-]+$')
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 140
+        && data.subtitle is string && data.subtitle.size() <= 240
+        && isValidCategory(data.category)
+        && data.tags is list && data.tags.size() <= 8 && (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 32))
+        && data.excerpt is string && data.excerpt.size() >= 10 && data.excerpt.size() <= 360
+        && data.body is string && data.body.size() >= 20 && data.body.size() <= 60000
+        && data.marginNotes is list && data.marginNotes.size() <= 6 && (data.marginNotes.size() == 0 || (data.marginNotes[0] is string && data.marginNotes[0].size() <= 300))
+        && isValidCoverKey(data.coverKey)
+        && data.coverCaption is string && data.coverCaption.size() <= 220
+        && data.status is string && data.status in ['draft', 'published']
+        && data.issueNumber is string && data.issueNumber.size() >= 1 && data.issueNumber.size() <= 24
+        && data.featuredRank is number && data.featuredRank >= 0 && data.featuredRank <= 10
+        && data.readingMinutes is number && data.readingMinutes >= 1 && data.readingMinutes <= 180
+        && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.publishedDateLabel is string && data.publishedDateLabel.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll(['articleId', 'authorId', 'authorName', 'body', 'createdAt'])
+        && data.keys().hasOnly(['articleId', 'authorId', 'authorName', 'body', 'createdAt'])
+        && isValidId(data.articleId)
+        && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.body is string && data.body.size() >= 2 && data.body.size() <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBookmark(data) {
+      return data.keys().hasAll(['userId', 'articleId', 'title', 'category', 'readingMinutes', 'savedAt'])
+        && data.keys().hasOnly(['userId', 'articleId', 'title', 'category', 'readingMinutes', 'savedAt'])
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && isValidId(data.articleId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && isValidCategory(data.category)
+        && data.readingMinutes is number && data.readingMinutes >= 1 && data.readingMinutes <= 180
+        && data.savedAt is timestamp;
+    }
+
+    function isValidSiteProfile(data) {
+      return data.keys().hasAll([
+          'publicationName', 'tagline', 'editionLabel', 'authorName',
+          'authorRole', 'location', 'bio', 'colophon', 'websiteUrl', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'publicationName', 'tagline', 'editionLabel', 'authorName',
+          'authorRole', 'location', 'bio', 'colophon', 'websiteUrl', 'updatedAt'
+        ])
+        && data.publicationName is string && data.publicationName.size() >= 2 && data.publicationName.size() <= 60
+        && data.tagline is string && data.tagline.size() >= 4 && data.tagline.size() <= 180
+        && data.editionLabel is string && data.editionLabel.size() >= 2 && data.editionLabel.size() <= 60
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80
+        && data.authorRole is string && data.authorRole.size() >= 2 && data.authorRole.size() <= 100
+        && data.location is string && data.location.size() <= 80
+        && data.bio is string && data.bio.size() >= 20 && data.bio.size() <= 3000
+        && data.colophon is string && data.colophon.size() <= 600
+        && data.websiteUrl is string && data.websiteUrl.size() <= 200
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubscriber(data) {
+      return data.keys().hasAll(['email', 'subscribedAt'])
+        && data.keys().hasOnly(['email', 'subscribedAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && data.subscribedAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // Articles (Published public, Drafts owner-only)
+    // ------------------------------------------------------------------
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId) && (existing().status == 'published' || isOwnerAdmin());
+      allow list: if existing().status == 'published' || isOwnerAdmin();
+
+      allow create: if isOwnerAdmin()
+        && isValidId(articleId)
+        && isValidArticle(incoming())
+        && incoming().id == articleId
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwnerAdmin()
+        && isValidId(articleId)
+        && isValidArticle(incoming())
+        && incoming().id == existing().id
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'title', 'subtitle', 'category', 'tags',
+          'excerpt', 'body', 'marginNotes', 'coverKey', 'coverCaption',
+          'status', 'issueNumber', 'featuredRank', 'readingMinutes',
+          'authorName', 'publishedDateLabel', 'updatedAt'
+        ]);
+
+      allow delete: if isOwnerAdmin() && isValidId(articleId);
+
+      // Comments subcollection attached to published articles
+      match /comments/{commentId} {
+        allow get: if isValidId(articleId)
+          && isValidId(commentId)
+          && (isOwnerAdmin() || (
+            exists(/databases/$(database)/documents/articles/$(articleId))
+            && get(/databases/$(database)/documents/articles/$(articleId)).data.status == 'published'
+          ));
+        allow list: if isOwnerAdmin()
+          || (
+            exists(/databases/$(database)/documents/articles/$(articleId))
+            && get(/databases/$(database)/documents/articles/$(articleId)).data.status == 'published'
+          );
+
+        allow create: if isVerifiedUser()
+          && isValidId(articleId)
+          && isValidId(commentId)
+          && isValidComment(incoming())
+          && incoming().articleId == articleId
+          && incoming().authorId == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/articles/$(articleId))
+          && get(/databases/$(database)/documents/articles/$(articleId)).data.status == 'published';
+
+        allow update: if false;
+
+        allow delete: if isSignedIn()
+          && isValidId(articleId)
+          && isValidId(commentId)
+          && (existing().authorId == request.auth.uid || isOwnerAdmin());
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // Private Per-User Bookmarks
+    // ------------------------------------------------------------------
+    match /users/{userId}/bookmarks/{articleId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(userId) && isValidId(articleId);
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isVerifiedUser()
+        && request.auth.uid == userId
+        && isValidId(userId)
+        && isValidId(articleId)
+        && isValidBookmark(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().articleId == articleId
+        && incoming().savedAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isSignedIn()
+        && request.auth.uid == userId
+        && isValidId(userId)
+        && isValidId(articleId);
+    }
+
+    // ------------------------------------------------------------------
+    // Public Site Profile & Masthead Settings
+    // ------------------------------------------------------------------
+    match /siteSettings/{settingId} {
+      allow get: if settingId == 'profile';
+      allow list: if false;
+
+      allow create: if isOwnerAdmin()
+        && settingId == 'profile'
+        && isValidSiteProfile(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwnerAdmin()
+        && settingId == 'profile'
+        && isValidSiteProfile(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'publicationName', 'tagline', 'editionLabel', 'authorName',
+          'authorRole', 'location', 'bio', 'colophon', 'websiteUrl', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Newsletter Subscribers (PII isolated to owner)
+    // ------------------------------------------------------------------
+    match /newsletterSubscribers/{subscriberId} {
+      allow get: if isOwnerAdmin() && isValidId(subscriberId);
+      allow list: if isOwnerAdmin();
+
+      allow create: if isValidId(subscriberId)
+        && isValidSubscriber(incoming())
+        && incoming().subscribedAt == request.time;
+
+      allow update: if false;
+      allow delete: if isOwnerAdmin() && isValidId(subscriberId);
+    }
+  }
+}

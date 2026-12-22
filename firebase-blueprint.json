@@ -1,0 +1,331 @@
+{
+  "entities": {
+    "Article": {
+      "title": "Article",
+      "description": "A published essay or private draft authored in Marginalia.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique document identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slug": {
+          "type": "string",
+          "description": "URL-friendly slug derived from title.",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Headline of the essay.",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Optional editorial deck beneath the headline.",
+          "maxLength": 240
+        },
+        "category": {
+          "type": "string",
+          "description": "Primary editorial desk.",
+          "enum": ["Technology", "Design", "Personal Essays"]
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 8 short topical tags."
+        },
+        "excerpt": {
+          "type": "string",
+          "description": "Short summary shown on front-page cards and archive rows.",
+          "minLength": 10,
+          "maxLength": 360
+        },
+        "body": {
+          "type": "string",
+          "description": "Long-form Markdown manuscript content.",
+          "minLength": 20,
+          "maxLength": 60000
+        },
+        "marginNotes": {
+          "type": "array",
+          "description": "Up to 6 short editorial margin notes."
+        },
+        "coverKey": {
+          "type": "string",
+          "description": "Key referencing bundled artwork or typographic archival plate.",
+          "enum": [
+            "lead_desk",
+            "paper_margins",
+            "winter_train",
+            "small_tools",
+            "plate_hairlines",
+            "plate_commonplace"
+          ]
+        },
+        "coverCaption": {
+          "type": "string",
+          "description": "Optional figure caption beneath cover image.",
+          "maxLength": 220
+        },
+        "status": {
+          "type": "string",
+          "description": "Editorial publication state.",
+          "enum": ["draft", "published"]
+        },
+        "issueNumber": {
+          "type": "string",
+          "description": "Editorial issue index such as No. 01.",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "featuredRank": {
+          "type": "number",
+          "description": "Front-page ordering weight (0 for regular archive, 1 for lead)."
+        },
+        "readingMinutes": {
+          "type": "number",
+          "description": "Estimated reading time in minutes."
+        },
+        "authorId": {
+          "type": "string",
+          "description": "Firebase UID of the author who created the article.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Public byline name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "publishedDateLabel": {
+          "type": "string",
+          "description": "Formatted display date label (e.g., December 2026).",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of initial creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "id",
+        "slug",
+        "title",
+        "subtitle",
+        "category",
+        "tags",
+        "excerpt",
+        "body",
+        "marginNotes",
+        "coverKey",
+        "coverCaption",
+        "status",
+        "issueNumber",
+        "featuredRank",
+        "readingMinutes",
+        "authorId",
+        "authorName",
+        "publishedDateLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "A reader response posted beneath a published essay.",
+      "type": "object",
+      "properties": {
+        "articleId": {
+          "type": "string",
+          "description": "Parent article document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "description": "Firebase UID of the commenting reader.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Display name shown alongside the comment.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "body": {
+          "type": "string",
+          "description": "Plain-text comment content.",
+          "minLength": 2,
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the comment was posted."
+        }
+      },
+      "required": ["articleId", "authorId", "authorName", "body", "createdAt"]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "A saved essay entry in a signed-in reader's private reading list.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase UID of the reader who saved the bookmark.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "articleId": {
+          "type": "string",
+          "description": "Saved article ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Snapshot of the essay title for quick list display.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "description": "Category desk of the saved essay.",
+          "enum": ["Technology", "Design", "Personal Essays"]
+        },
+        "readingMinutes": {
+          "type": "number",
+          "description": "Estimated reading time in minutes."
+        },
+        "savedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when bookmarked."
+        }
+      },
+      "required": ["userId", "articleId", "title", "category", "readingMinutes", "savedAt"]
+    },
+    "SiteProfile": {
+      "title": "SiteProfile",
+      "description": "Public editorial metadata and author biography displayed on the broadsheet masthead and About page.",
+      "type": "object",
+      "properties": {
+        "publicationName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "tagline": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 180
+        },
+        "editionLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "authorRole": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "bio": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 3000
+        },
+        "colophon": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "websiteUrl": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "publicationName",
+        "tagline",
+        "editionLabel",
+        "authorName",
+        "authorRole",
+        "location",
+        "bio",
+        "colophon",
+        "websiteUrl",
+        "updatedAt"
+      ]
+    },
+    "NewsletterSubscriber": {
+      "title": "NewsletterSubscriber",
+      "description": "Newsletter subscription record stored privately (owner read/delete only).",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "subscribedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "subscribedAt"]
+    }
+  },
+  "firestore": {
+    "/articles/{articleId}": {
+      "schema": { "$ref": "Article" },
+      "description": "Published essays (public read) and private drafts (owner read/write only)."
+    },
+    "/articles/{articleId}/comments/{commentId}": {
+      "schema": { "$ref": "Comment" },
+      "description": "Reader comments attached to published essays."
+    },
+    "/users/{userId}/bookmarks/{articleId}": {
+      "schema": { "$ref": "Bookmark" },
+      "description": "Private cross-device reading list bookmarks scoped to each authenticated user."
+    },
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "SiteProfile" },
+      "description": "Single public profile document (siteSettings/profile) holding journal and author metadata."
+    },
+    "/newsletterSubscribers/{subscriberId}": {
+      "schema": { "$ref": "NewsletterSubscriber" },
+      "description": "Newsletter email subscribers (public create with validation; owner-only read/delete)."
+    }
+  }
+}
